@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=1920">
+        <title>Wallpaper</title>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300&display=swap" rel="stylesheet">
+
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                width: 100vw;
+                height: 100vh;
+                overflow: hidden;
+                background: #060009;
+            }
+
+            #main-canvas {
+                position: fixed;
+                top: 0; left: 0;
+                width: 100vw; height: 100vh;
+            }
+
+            #ui {
+                position: fixed;
+                top: 52vh;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                pointer-events: none;
+                white-space: nowrap;
+            }
+
+            #clock {
+                font-family: 'JetBrains Mono', monospace;
+                font-weight: 100;
+                font-size: 6.2vw;
+                letter-spacing: 0.14em;
+                color: #dcceff;
+                line-height: 1;
+            }
+
+            #date {
+                font-family: 'JetBrains Mono', monospace;
+                font-weight: 300;
+                font-size: 0.95vw;
+                letter-spacing: 0.42em;
+                text-transform: uppercase;
+                color: #5c3d99;
+                margin-top: 0.6vw;
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="main-canvas"></canvas>
+
+        <div id="ui">
+            <div id="clock">00:00:00</div>
+            <div id="date">Lädt...</div>
+        </div>
+
+        <script>
+            const CFG = {
+                //Balken
+                BAR_COUNT: 64,
+                BAR_GAP_PX: 3,
+                BAR_COLOR: '#6355c8',
+                BAR_REFLECT: 0.14,
+                VIS_WIDTH_PCT: 0.55,
+                VIS_H_PCT: 0.13,
+                VIS_GAP_PCT: 26,
+
+                //Asche
+                ASH_DENSITY: 110,
+                ASH_BLUR_PX: 1.5,
+                ASH_SIZE_MIN_PX: 1.6,
+                ASH_SIZE_MAX_PX: 4.6,
+                ASH_WIND: 0.15,
+                EMBER_RATIO: 0.35,
+
+                //Aufblitzen
+                GLOW_ATTACK: 0.60,
+                GLOW_DECAY: 0.050,
+                GLOW_STRENGTH: 2.4,
+                GLOW_SIZE: 0.55,
+
+                //Geschwindigkeit-kick (kurz, bei Beat-Einsatz)
+                KICK_THRESHOLD: 0.06,
+                KICK_STRENGTH: 2.8,
+                KICK_DECAY: 0.14,
+            };
+
+            const canvas = document.getElementById('main-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const ashCanvas = document.createElement('canvas');
+            const ashCtx = ashCanvas.getContext('2d');
+
+            let SCALE = 1;
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                ashCanvas.width = canvas.width;
+                ashCanvas.height = canvas.height;
+                SCALE = canvas.height / 1080;
+                syncParticleCount();
+            }
+
+            const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+            const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+            function updateClock() {
+                const n = new Date();
+                const pad = v => String(v).padStart(2, '0');
+                document.getElementById('clock').textContent =
+                   `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+                document.getElementById('date').textContent = 
+                   `${DAYS[n.getDay()]}, ${MONTHS[n.getMonth()]} ${n.getDate()}, ${n.getFullYear()}`;
+            }
+            setInterval(updateClock, 1000);
+            updateClock();
+
+
+            const smoothed = new Float32Array(CFG.BAR_COUNT);
+            const rawAudio = new Float32Array(CFG.BAR_COUNT);
+            
+        </script>
+    </body>
+</html>
