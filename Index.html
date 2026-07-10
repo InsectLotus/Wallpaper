@@ -133,7 +133,83 @@
 
             const smoothed = new Float32Array(CFG.BAR_COUNT);
             const rawAudio = new Float32Array(CFG.BAR_COUNT);
-            
+            let simTime = 0;
+            let useWE = false;
+
+            if (typeof window.wallpaperRegisterAudioListener === 'function') {
+                useWE = true;
+                window.wallpaperRegisterAudioListener(d => {
+                    for (let i = 0; i < CFG.BAR_COUNT; i++) rawAudio[i] = d[i];
+                });
+            }
+
+            function simulateAudio() {
+                simTime += 0.042;
+                for (let i = 0; i < CFG.BAR_COUNT; i++) {
+                    const p = 1 / CFG.BAR_COUNT;
+                    const bass = i < 14  ? (0.50 + 0.45 * Math.sin(simTime * 1.8 + i * 0.45)) * (1.3 - p * 0.9) : 0;
+                    const mid  = i >= 8  && i < 40 ? (0.25 + 0.20 * Math.sin(simTime * 2.9 + i * 0.28)) * (0.85 - p * 0.65) : 0;
+                    const hi   = i >= 34 ? (0.07 + 0.07 * Math.sin(simTime * 5.2 + i * 0.38)) * p * 0.7 : 0;
+                    rawAudio[i] = Math.max(0, (bass + mid + hi) * (0.5 + 0.5 * Math.random()));
+                }
+            }
+
+            function makeParticle(randomY) {
+                const isEmber = Math.random() < CFG.EMBER_RATIO;
+                return {
+                    x: Math.random() * canvas.width,
+                    y: randomY ? Math.random() * canvas.height : canvas.height + 10 * SCALE,
+                    vy: (Math.random() - 0.35) * 0.5 * SCALE,
+                    vx: (Math.random() - 0.5) * 0.4 * SCALE,
+                    size: (CFG.ASH_SIZE_MIN + Math.random() * (CFG.ASH_SIZE_MAX - CFG.ASH_SIZE_MIN)) * SCALE,
+                    ember: isEmber,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    swaySpeed: 0.004 + Math.random() * 0.010,
+                    swayAmp:  (0.15 + Math.random() * 0.45) * SCALE,
+                    flickPhase: Math.random() * Math.PI * 2,
+                    flickSpeed: 0.05 + Math.random() * 0.12,
+                    baseAlpha: 0.30 + Math.random() * 0.45,
+                    pulseSens: 0.5 + Math.random() * 0.5,
+                };
+            }
+
+            const ash = [];
+            function syncParticleCount() {
+                const target = Math.round(CFG.ASH_DENSITY * (canvas.width * canvas.height) / ( 1920 * 1080));
+                while (ash.length < target) ash.push(makeParticle(true));
+                ash.length = target;
+            }
+
+            resize();
+            window.addEventListener('resize', resize);
+
+            function respawn(p) {
+                const fresh = makeParticle(false);
+                if (Math.random() < 0.6) {
+                    fresh.y = canvas.height + 8 * SCALE;
+                    fresh.vy = -(0.15 + Math.random() * 0.5) * SCALE;
+                } else {
+                    fresh.y = -8 * SCALE;
+                    frsh.vy = (0.1 + Math.random() * 0.4) * SCALE;
+                }
+                Object.assign(p, fresh);
+            }
+
+            function updateAndDrawAsh(glow, kick) {
+                const W = canvas.width;
+                const H = canvas.height;
+                const speed = 1 + kick * CFG.KICK_STRENGTH;
+                const margin = 12 * SCALE;
+
+                ashCtx.clearRect(0, 0, W, H);
+
+                for (const p of ash) {
+                    p.swayPhase += p.swaySpeed * speed;
+                    const sway = Math.sin(p.swayPhase) * p.swayAmp;
+
+                    p.x += (p.vx)
+                }
+            }
         </script>
     </body>
 </html>
