@@ -72,12 +72,12 @@
             const CFG = {
                 //Balken
                 BAR_COUNT: 64,
-                BAR_GAP_PX: 3,
+                BAR_GAP: 3,
                 BAR_COLOR: '#6355c8',
                 BAR_REFLECT: 0.14,
                 VIS_WIDTH_PCT: 0.55,
                 VIS_H_PCT: 0.13,
-                VIS_GAP_PCT: 26,
+                VIS_GAP_PX: 26,
 
                 //Asche
                 ASH_DENSITY: 110,
@@ -207,8 +207,69 @@
                     p.swayPhase += p.swaySpeed * speed;
                     const sway = Math.sin(p.swayPhase) * p.swayAmp;
 
-                    p.x += (p.vx)
+                    p.x += (p.vx + sway + CFG.ASH_WIND * SCALE) * speed;
+                    p.y += p.vy * speed;
+
+                    if (p.y < -margin || p.y > H + margin || p.x < -margin || p.x > W + margin) {
+                        respawn(p);
+                        continue;
+                    }
+
+                    const flash = glow * p.pulseSense * CFG.GLOW_STRENGTH;
+
+                    let alpha = p.baseAlpha;
+                    let drawSize = p.size;
+
+                    if (p.ember) {
+                        p.flickPhase += p.flickSpeed;
+                        alpha *= 0.50 + 0.40 * Math.abs(Math.sin(p.flickPhase));
+                        alpha = Math.min(1, alpha + flash * 0.65);
+                        drawSize = p.size * (1 + flash * CFG.GLOW_SIZE);
+                    } else {
+                        alpha *= 0.70;
+                        alpha = Math.min(0.95, alpha + flash * 0.40);
+                    }
+
+                    let fill;
+                    if (p.ember) {
+                        const hot = Math.min(1, flash);
+                        const r = Math.round(150 + hot * 80);
+                        const g = Math.round(105 + hot * 115);
+                        fill = `rgba(${r},${g},255,${alpha.toFixed(2)})`;
+                    } else {
+                        const hot = Math.min(1, flash * 0.7);
+                        const r = Math.round(120 + hot * 55);
+                        const g = Math.round(105 + hot * 50);
+                        const b = Math.min(255, Math.round(160 + hot * 75));
+                        fill = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+                    }
+
+                    ashCtx.beginPath();
+                    ashCtx.arc(p.x, p.y, drawSize, 0, Math.PI * 2);
+                    ashCtx.fillStyle = fill;
+                    ashCtx.fill();
                 }
+
+                ctx.save();
+                ctx.filter = `blur(${CFG.ASH_BLUR_PX * SCALE}px)`;
+                ctx.drawImage(ashCanvas, 0, 0);
+                ctx.restore();
+            }
+
+            function drawBars() {
+                const W = canvas.width;
+                const H = canvas.height;
+
+                const BASE_Y  = H * 0.52 - CFG.VIS_GAP_PX * SCALE;
+                const MAX_H   = H * CFG.VIS_H_PCT;
+                const VIS_W   = W * CFG.VIS_WIDTH_PCT;
+                const GAP     = CFG.BAR_GAP * SCALE;
+                const bw      = (VIS_W - GAP * (CFG.BAR_COUNT - 1)) / CFG.BAR_COUNT;
+                const LEFT    = (W - VIS_W) / 2;
+                const REF_MAX = H * 0.04;
+
+                ctx.filter = 'none';
+                
             }
         </script>
     </body>
