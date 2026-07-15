@@ -270,7 +270,75 @@
 
                 ctx.filter = 'none';
                 
+                for (let i = 0; i < CFG.BAR_COUNT; i++) {
+                    const barH = smoothed[i] * MAX_H;
+                    if (barH < 0.5) continue;
+
+                    const x = LEFT + i * (bw + GAP);
+                    const y = BASE_Y - barH;
+                    const rad = Math.min(2 * SCALE, barH / 2);
+
+                    ctx.fillStyle = CFG.BAR_COLOR;
+                    ctx.globalAlpha = 1;
+                    ctx.beginPath();
+                    if (barH > rad * 2) {
+                        ctx.moveTo(x, y + rad);
+                        ctx.lineTo(x, y + barH);
+                        ctx.lineTo(x + bw, y + barH);
+                        ctx.lineTo(x + bw, y + rad);
+                        ctx.arcTo(x + bw, y, x + bw - rad, y, rad);
+                        ctx.lineTo(x + rad, y);
+                        ctx.arcTo(x, y, x, y + rad, rad);
+                    } else {
+                        ctx.rect(x, y, bw, barH);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+
+                    if (CFG.BAR_REFLECT > 0) {
+                        const refH = Math.min(barH * 0.32, REF_MAX);
+                        ctx.globalAlpha = CFG.BAR_REFLECT;
+                        ctx.fillRect(x, BASE_Y + 1 * SCALE, bw, refH);
+                        ctx.globalAlpha = 1;
+                    }
+                }
             }
+
+
+            let glow      = 0;
+            let kick      = 0;
+            let prevLevel = 0;
+
+            function frame() {
+                if (!useWE) simulatedAudio();
+
+                let total = 0;
+                for (let i = 0; i < CFG.BAR_COUNT; i++) {
+                    const a = rawAudio[i] > smoothed[i] ? 0.42 : 0.07;
+                    smoothed[i] += (rawAudio[i] - smoothed[i]) * a;
+                    total += smoothed[i];
+                }
+                const avgLevel = total / CFG.BAR_COUNT;
+
+                if (avgLevel > glow) glow += (avgLevel - glow) * CFG.GLOW_ATTACK;
+                else                 glow -= glow * CFG.GLOW_DECAY;
+
+                const rise = avgLevel - prevLevel;
+                if (rise > CFG.KICK_THRESHOLD) {
+                    kick = Math.min(1, kick + rise * 6);
+                }
+                kick -= kick * CFG.KICK_DECAY;
+                prevLevel = avgLevel;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                updateAndDrawAsh(glow, kick);
+                drawBars();
+
+                requestAnimationFrame(frame);
+            }
+
+            frame();
         </script>
     </body>
 </html>
