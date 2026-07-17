@@ -152,7 +152,7 @@
             function simulateAudio() {
                 simTime += 0.042;
                 for (let i = 0; i < CFG.BAR_COUNT; i++) {
-                    const p = 1 / CFG.BAR_COUNT;
+                    const p = i / CFG.BAR_COUNT;
                     const bass = i < 14  ? (0.50 + 0.45 * Math.sin(simTime * 1.8 + i * 0.45)) * (1.3 - p * 0.9) : 0;
                     const mid  = i >= 8  && i < 40 ? (0.25 + 0.20 * Math.sin(simTime * 2.9 + i * 0.28)) * (0.85 - p * 0.65) : 0;
                     const hi   = i >= 34 ? (0.07 + 0.07 * Math.sin(simTime * 5.2 + i * 0.38)) * p * 0.7 : 0;
@@ -167,7 +167,7 @@
                     y: randomY ? Math.random() * canvas.height : canvas.height + 10 * SCALE,
                     vy: (Math.random() - 0.35) * 0.5 * SCALE,
                     vx: (Math.random() - 0.5) * 0.4 * SCALE,
-                    size: (CFG.ASH_SIZE_MIN + Math.random() * (CFG.ASH_SIZE_MAX - CFG.ASH_SIZE_MIN)) * SCALE,
+                    size: (CFG.ASH_SIZE_MIN_PX + Math.random() * (CFG.ASH_SIZE_MAX - CFG.ASH_SIZE_MIN)) * SCALE,
                     ember: isEmber,
                     swayPhase: Math.random() * Math.PI * 2,
                     swaySpeed: 0.004 + Math.random() * 0.010,
@@ -196,7 +196,7 @@
                     fresh.vy = -(0.15 + Math.random() * 0.5) * SCALE;
                 } else {
                     fresh.y = -8 * SCALE;
-                    frsh.vy = (0.1 + Math.random() * 0.4) * SCALE;
+                    fresh.vy = (0.1 + Math.random() * 0.4) * SCALE;
                 }
                 Object.assign(p, fresh);
             }
@@ -221,7 +221,7 @@
                         continue;
                     }
 
-                    const flash = glow * p.pulseSense * CFG.GLOW_STRENGTH;
+                    const flash = glow * p.pulseSens * CFG.GLOW_STRENGTH;
 
                     let alpha = p.baseAlpha;
                     let drawSize = p.size;
@@ -254,46 +254,21 @@
                     ashCtx.arc(p.x, p.y, drawSize, 0, Math.PI * 2);
                     ashCtx.fillStyle = fill;
                     ashCtx.fill();
+
+                    if (p.ember && flash > CFG.FLARE_THRESHOLD)
                 }
 
                 ctx.save();
                 ctx.filter = `blur(${CFG.ASH_BLUR_PX * SCALE}px)`;
                 ctx.drawImage(ashCanvas, 0, 0);
                 ctx.restore();
-
-                if (p.ember && flash > CFG.FLARE_THRESHOLD) {
-                    const t = Math.min(1, (flash - CFG.FLARE_THRESHOLD) / (1.4 - CFG.FLARE_THRESHOLD));
-                    const fAlpha = t * GFC.FLARE_ALPHA;
-
-                    ashCtx.save();
-                    ashCtx.globalCompositeOperation = 'lighter';
-
-                    const haloR = drawSize * (1.5 + t * CFG.FLARE_HALO);
-                    const grad = ashCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
-                    grad.addColorStop(0.0, `rgba(235,225,255,${(fAlpha * 0.9).toFixed(2)})`);
-                    grad.addColorStop(0.35, `rgba(178,75,243,${(fAlpha * 0.45).toFixed(2)})`);
-                    grad.addColorStop(1.0, 'rgba(178,75,243,0)');
-                    ashCtx.beginPath();
-                    ashCtx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
-                    ashCtx.fillStyle = grad;
-                    ashCtx.fill();
-
-                    const sLen = drawSize * t * CFG.FLARE_STREAK;
-                    if (sLen > 2) {
-                        const sW = Math.max(0.6, drawSize * 0.28);
-                        const gh = ashCtx.createLinearGradient(p.x - sLen, p.y, p.x + sLen, p.y);
-                        gh.addColorStop(0.0, 'rgba(220,206,255,0)');
-                        gh.addColorStop(0.5, `rgba(220,206,255,${(fAlpha * 0.8).toFixed(2)})`);
-                        gh.addColorStop(1.0, 'rgba(220,206,255,0)');
-                        ashCtx.fillStyle = gh;
-                        ashCtx.fillRect(p.x - sLen, p.y- sW / 2, sLen * 2, sW);
-
-                        const vLen = sLen * 0.65;
-                        const gv = ashCtx.createLinearGradient(p.x, p.y - vLen, p.x, p.y + vLen);
-                        
-                    }
-                }
             }
+
+            ctx.save();
+            ctx.filter = `blur(${CFG.ASH_BLUR_PX * SCALE}px)`;
+            ctx.drawImage(ashCanvas, 0, 0);
+            ctx.restore();
+        
 
             function drawBars() {
                 const W = canvas.width;
@@ -349,7 +324,7 @@
             let prevLevel = 0;
 
             function frame() {
-                if (!useWE) simulatedAudio();
+                if (!useWE) simulateAudio();
 
                 let total = 0;
                 for (let i = 0; i < CFG.BAR_COUNT; i++) {
